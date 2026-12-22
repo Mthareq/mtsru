@@ -8,14 +8,15 @@ use App\Models\PostinganInstagram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class WidgetSosmedController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Widget Media Sosial.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $settings = PengaturanSitus::where('group_name', 'beranda_sosmed')
             ->pluck('setting_value', 'setting_key');
@@ -36,18 +37,36 @@ class WidgetSosmedController extends Controller
 
         $slots = collect(range(0, 5))->map(function (int $index) use ($posts, $defaultPosts) {
             if (isset($posts[$index])) {
-                return $posts[$index];
+                $thumb = $posts[$index]->thumbnail_url ?? '';
+                return [
+                    'existing_thumbnail' => $thumb,
+                    'thumbnail_preview' => $thumb !== '' ? asset($thumb) : '',
+                    'caption' => $posts[$index]->caption ?? '',
+                    'post_url' => $posts[$index]->post_url ?? '',
+                    'remove_thumbnail' => false,
+                ];
             }
 
-            return (object) ($posts->isEmpty() ? $defaultPosts[$index] : [
+            $item = $posts->isEmpty() ? $defaultPosts[$index] : [
                 'thumbnail_url' => '',
                 'caption' => '',
                 'post_url' => '',
-            ]);
-        });
+            ];
+            $thumb = $item['thumbnail_url'] ?? '';
 
-        return view('admin.beranda.widget-sosmed', [
-            'igLogo' => $settings->get('ig_logo', 'images/logo-mtsru.png'),
+            return [
+                'existing_thumbnail' => $thumb,
+                'thumbnail_preview' => $thumb !== '' ? asset($thumb) : '',
+                'caption' => $item['caption'] ?? '',
+                'post_url' => $item['post_url'] ?? '',
+                'remove_thumbnail' => false,
+            ];
+        })->all();
+
+        $igLogo = $settings->get('ig_logo', 'images/logo-mtsru.png');
+
+        return Inertia::render('Admin/Beranda/WidgetSosmed', [
+            'igLogoUrl' => asset($igLogo),
             'igUsername' => $settings->get('ig_username', 'mtsriyadlululum'),
             'igDisplayName' => $settings->get('ig_display_name', 'MTS Riyadlul Ulum'),
             'igPostsCount' => $settings->get('ig_posts_count', '1.168'),

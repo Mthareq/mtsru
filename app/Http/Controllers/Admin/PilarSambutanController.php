@@ -9,14 +9,15 @@ use App\Models\PilarKeunggulan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class PilarSambutanController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Pilar Keunggulan & Sambutan.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $section = BagianHalaman::where('page_slug', 'beranda')
             ->where('section_code', '01')
@@ -40,18 +41,24 @@ class PilarSambutanController extends Controller
             $highlightedWords = ['positif,', 'menginspirasi.'];
         }
 
-        return view('admin.beranda.pilar-sambutan', [
+        $kepalaPhoto = $section->banner_image ?? 'images/admin/pilar/kepala-default.png';
+
+        return Inertia::render('Admin/Beranda/PilarSambutan', [
             'sectionIndex' => $settings->get('pilar_section_index', '01'),
             'sectionTitle' => $section->eyebrow ?? 'Visi Kami',
             'visionStatement' => $section->title ?? 'Menciptakan lingkungan pendidikan yang positif, bersemangat, serta menginspirasi.',
-            'highlightedWords' => $highlightedWords,
+            'highlightedWords' => array_values($highlightedWords),
             'subtitle' => $section->subtitle ?? 'Lingkungan yang menghargai dan mendorong peserta didik menjadi pembelajar sepanjang hayat.',
             'ctaLabel' => $section->cta_label ?? 'Tentang Sekolah',
             'ctaUrl' => $section->cta_url ?? '/tentang-kami',
-            'kepalaPhoto' => $section->banner_image ?? 'images/admin/pilar/kepala-default.png',
+            'kepalaPhotoUrl' => asset($kepalaPhoto),
             'kepalaJabatan' => $settings->get('kepala_jabatan', 'Kepala Madrasah MTS Riyadlul Ulum'),
             'kepalaNama' => $settings->get('kepala_nama', 'Drs. H. Ahmad Fauzi, M.Pd.'),
-            'pillars' => $pillars->take(4)->values(),
+            'pillars' => $pillars->take(4)->values()->map(fn ($p, $idx) => [
+                'icon_name' => $p->icon_name ?: ('pilar-' . ($idx + 1) . '.svg'),
+                'title' => $p->title,
+                'description' => $p->description,
+            ])->all(),
         ]);
     }
 

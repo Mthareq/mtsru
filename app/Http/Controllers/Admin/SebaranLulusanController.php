@@ -10,14 +10,15 @@ use App\Models\SebaranLulusan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class SebaranLulusanController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Data Sebaran Lulusan.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): InertiaResponse
     {
         $batches = AngkatanLulusan::orderByDesc('academic_year')->get();
         $requestedYear = (string) $request->query('tahun', '');
@@ -50,7 +51,7 @@ class SebaranLulusanController extends Controller
                 ['school_name' => 'Pondok Pesantren Modern', 'category' => 'Lainnya', 'student_count' => 5],
             ];
 
-        return view('admin.kelembagaan.sebaran-lulusan', [
+        return Inertia::render('Admin/Kelembagaan/SebaranLulusan', [
             'academicYears' => $academicYears,
             'academicYear' => $selectedBatch->academic_year ?? '2024–2025',
             'headingTitle' => $section->title ?? 'Ke mana lulusan kami melanjutkan.',

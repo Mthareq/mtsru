@@ -1,0 +1,49 @@
+html {
+    scroll-behavior: smooth;
+}
+
+@media (min-width: 1024px) {
+    html.publik-scale-110 {
+        font-size: 17.6px;
+    }
+}
+
+@keyframes page-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-page-enter {
+    animation: page-fade-in 0.28s ease-out both;
+}
+
+@keyframes marquee-scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.animate-marquee-slow {
+    animation: marquee-scroll 45s linear infinite;
+}
+
+.animate-marquee-normal {
+    animation: marquee-scroll 28s linear infinite;
+}
+
+.animate-marquee-fast {
+    animation: marquee-scroll 16s linear infinite;
+}
+
+.marquee-track:hover {
+    animation-play-state: paused;
+}

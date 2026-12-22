@@ -9,14 +9,15 @@ use App\Models\SejarahLinimasa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class SejarahLinimasaController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Sejarah & Linimasa Sekolah.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $section = BagianHalaman::where('page_slug', 'tentang')
             ->where('section_code', '03')
@@ -59,12 +60,15 @@ class SejarahLinimasaController extends Controller
             ];
         }
 
-        return view('admin.kelembagaan.sejarah-linimasa', [
+        $bannerImage = $section->banner_image ?? 'images/admin/hero/lobby-default.png';
+
+        return Inertia::render('Admin/Kelembagaan/SejarahLinimasa', [
             'sectionIndex' => $sectionIndex,
             'sectionTitle' => $section->eyebrow ?? 'Sejarah',
             'headingTitle' => $section->title ?? 'Tumbuh dan Mengabdi.',
             'subtitle' => $section->subtitle ?? 'Perjalanan MTS Riyadlul Ulum dalam memberikan pendidikan berkualitas dan berkarakter islami.',
-            'bannerImage' => $section->banner_image ?? 'images/admin/hero/lobby-default.png',
+            'bannerImageUrl' => asset($bannerImage),
+            'bannerFilename' => basename($bannerImage),
             'milestones' => $milestones,
         ]);
     }

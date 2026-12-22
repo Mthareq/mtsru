@@ -10,14 +10,15 @@ use App\Models\StatistikMadrasah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class StatistikController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Statistik & Dalam Angka.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $section = BagianHalaman::where('page_slug', 'beranda')
             ->where('section_code', '03')
@@ -47,14 +48,23 @@ class StatistikController extends Controller
 
         $highlightedWords = $section?->highlighted_words ?? ['Pencapaian'];
 
-        return view('admin.beranda.statistik', [
+        return Inertia::render('Admin/Beranda/Statistik', [
             'sectionIndex' => $settings->get('stat_section_index', '03'),
             'eyebrow' => $section->eyebrow ?? 'Dalam Angka',
             'title' => $section->title ?? 'Prestasi &',
             'highlightedWord' => is_array($highlightedWords) ? ($highlightedWords[0] ?? 'Pencapaian') : 'Pencapaian',
             'subtitle' => $section->subtitle ?? 'Angka-angka yang menunjukkan komitmen kami dalam memberikan pendidikan terbaik',
-            'sectionCards' => $sectionCards->take(4)->values(),
-            'heroQuickStats' => $heroQuickStats->take(3)->values(),
+            'sectionCards' => $sectionCards->take(4)->values()->map(fn ($c, $idx) => [
+                'numeric_value' => (int) $c->numeric_value,
+                'suffix' => $c->suffix ?? '+',
+                'label' => $c->label,
+                'icon_name' => $c->icon_name ?: ('card-' . ($idx + 1) . '.svg'),
+            ])->all(),
+            'heroQuickStats' => $heroQuickStats->take(3)->values()->map(fn ($q) => [
+                'numeric_value' => (int) $q->numeric_value,
+                'suffix' => $q->suffix ?? '+',
+                'label' => $q->label,
+            ])->all(),
             'autoSyncPrestasi' => (bool) ($settings->get('stat_auto_sync_prestasi', '0')),
             'scrollAnimation' => (bool) ($settings->get('stat_scroll_animation', '1')),
             'prestasiCount' => PrestasiSiswa::count(),

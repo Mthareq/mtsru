@@ -12,7 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class PrestasiSiswaController extends Controller
 {
@@ -24,7 +25,7 @@ class PrestasiSiswaController extends Controller
     /**
      * Tampilkan halaman kelola tampilan & arsip prestasi siswa.
      */
-    public function tampilan(Request $request): View
+    public function tampilan(Request $request): InertiaResponse
     {
         $search = trim((string) $request->query('q', ''));
         $bidang = trim((string) $request->query('bidang', ''));
@@ -41,7 +42,22 @@ class PrestasiSiswaController extends Controller
             ->when($bidang !== '', fn ($query) => $query->where('field_category', $bidang))
             ->when($tingkat !== '', fn ($query) => $query->where('level', $tingkat));
 
-        $posters = (clone $posterQuery)->latest('achievement_date')->take(4)->get();
+        $posters = (clone $posterQuery)->latest('achievement_date')->take(4)->get()->map(fn (PrestasiSiswa $p) => [
+            'id' => $p->id,
+            'student_name' => $p->student_name,
+            'student_class' => $p->student_class,
+            'competition_name' => $p->competition_name,
+            'organizer' => $p->organizer,
+            'field_category' => $p->field_category,
+            'level' => $p->level,
+            'award_title' => $p->award_title,
+            'achievement_date' => $p->achievement_date?->format('Y-m-d') ?? '',
+            'photo_url' => $p->photo_url ?? '',
+            'photo_preview' => $p->photo_url ? asset($p->photo_url) : '',
+            'is_featured' => (bool) $p->is_featured,
+            'is_visible' => (bool) $p->is_visible,
+            'featured_order' => (int) ($p->featured_order ?? 0),
+        ])->all();
 
         $totalPoster = PrestasiSiswa::count();
         $totalTampil = PrestasiSiswa::where('is_visible', true)->count();
@@ -66,12 +82,12 @@ class PrestasiSiswaController extends Controller
             ])
             ->all();
 
-        return view('admin.publikasi.prestasi.tampilan', [
+        return Inertia::render('Admin/Publikasi/Prestasi/Tampilan', [
             'posters' => $posters,
             'totalPoster' => $totalPoster,
             'totalTampil' => $totalTampil,
-            'bidangs' => $bidangs,
-            'tingkats' => $tingkats,
+            'bidangs' => array_values($bidangs),
+            'tingkats' => array_values($tingkats),
             'search' => $search,
             'bidangFilter' => $bidang,
             'tingkatFilter' => $tingkat,
@@ -94,11 +110,8 @@ class PrestasiSiswaController extends Controller
                 'lightbox' => (bool) PengaturanSitus::getValue('prestasi_lightbox', '1'),
                 'hashtag' => (bool) PengaturanSitus::getValue('prestasi_hashtag', '1'),
             ],
-            'totalEkstrakurikuler' => \App\Models\Ekstrakurikuler::where('is_active', true)->count(),
-            'totalBeritaTerbit' => Berita::where('status', 'published')->count(),
-            'totalPrestasi' => $totalPoster,
-            'bidangPilihan' => PrestasiSiswa::BIDANG,
-            'tingkatPilihan' => PrestasiSiswa::TINGKAT,
+            'bidangPilihan' => array_values(PrestasiSiswa::BIDANG),
+            'tingkatPilihan' => array_values(PrestasiSiswa::TINGKAT),
         ]);
     }
 
@@ -211,13 +224,13 @@ class PrestasiSiswaController extends Controller
     /**
      * Tampilkan arsip seluruh poster prestasi.
      */
-    public function arsip(Request $request): View
+    public function arsip(Request $request): InertiaResponse
     {
         $search = trim((string) $request->query('q', ''));
         $bidang = trim((string) $request->query('bidang', ''));
         $tingkat = trim((string) $request->query('tingkat', ''));
 
-        $posters = PrestasiSiswa::query()
+        $paginator = PrestasiSiswa::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('student_name', 'like', "%{$search}%")
@@ -231,19 +244,44 @@ class PrestasiSiswaController extends Controller
             ->paginate(24)
             ->withQueryString();
 
-        return view('admin.publikasi.prestasi.arsip', [
+        $posters = [
+            'data' => $paginator->getCollection()->map(fn (PrestasiSiswa $p) => [
+                'id' => $p->id,
+                'student_name' => $p->student_name,
+                'student_class' => $p->student_class,
+                'competition_name' => $p->competition_name,
+                'organizer' => $p->organizer,
+                'field_category' => $p->field_category,
+                'level' => $p->level,
+                'award_title' => $p->award_title,
+                'achievement_date' => $p->achievement_date?->format('Y-m-d') ?? '',
+                'achievement_date_formatted' => $p->achievement_date?->format('d M Y') ?? '-',
+                'photo_url' => $p->photo_url ?? '',
+                'is_featured' => (bool) $p->is_featured,
+                'is_visible' => (bool) $p->is_visible,
+                'featured_order' => (int) ($p->featured_order ?? 0),
+            ])->all(),
+            'total' => $paginator->total(),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'prev_page_url' => $paginator->previousPageUrl(),
+            'next_page_url' => $paginator->nextPageUrl(),
+            'pages' => collect($paginator->getUrlRange(1, $paginator->lastPage()))
+                ->map(fn ($url, $page) => ['page' => $page, 'url' => $url])
+                ->values()
+                ->all(),
+        ];
+
+        return Inertia::render('Admin/Publikasi/Prestasi/Arsip', [
             'posters' => $posters,
-            'bidangs' => PrestasiSiswa::bidangOptions(),
-            'tingkats' => PrestasiSiswa::tingkatOptions(),
+            'bidangs' => array_values(PrestasiSiswa::bidangOptions()),
+            'tingkats' => array_values(PrestasiSiswa::tingkatOptions()),
             'search' => $search,
             'bidangFilter' => $bidang,
             'tingkatFilter' => $tingkat,
             'totalPoster' => PrestasiSiswa::count(),
-            'totalEkstrakurikuler' => \App\Models\Ekstrakurikuler::where('is_active', true)->count(),
-            'totalBeritaTerbit' => Berita::where('status', 'published')->count(),
-            'totalPrestasi' => PrestasiSiswa::count(),
-            'bidangPilihan' => PrestasiSiswa::BIDANG,
-            'tingkatPilihan' => PrestasiSiswa::TINGKAT,
+            'bidangPilihan' => array_values(PrestasiSiswa::BIDANG),
+            'tingkatPilihan' => array_values(PrestasiSiswa::TINGKAT),
         ]);
     }
 

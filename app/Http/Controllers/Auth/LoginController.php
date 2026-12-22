@@ -9,20 +9,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class LoginController extends Controller
 {
     /**
      * Tampilkan halaman login admin.
      */
-    public function showLoginForm(): View|RedirectResponse
+    public function showLoginForm(): InertiaResponse|RedirectResponse
     {
         if (Auth::guard('admin')->check()) {
             return redirect()->route('admin.dashboard');
         }
 
-        return view('auth.login');
+        return Inertia::render('Auth/Login');
     }
 
     /**

@@ -9,14 +9,15 @@ use App\Models\TimKepemimpinan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class TimKepemimpinanController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Para Guru.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $section = BagianHalaman::where('page_slug', 'tentang')
             ->where('section_code', '05')
@@ -30,7 +31,8 @@ class TimKepemimpinanController extends Controller
                 'full_name' => $item->full_name,
                 'bio' => $item->bio,
                 'email' => $item->email,
-                'photo_url' => $item->photo_url,
+                'existing_photo' => $item->photo_url,
+                'photo_preview' => asset($item->photo_url ?: 'images/admin/pilar/kepala-default.png'),
             ])
             ->all();
 
@@ -41,33 +43,37 @@ class TimKepemimpinanController extends Controller
                     'full_name' => 'Drs. H. Ahmad Fauzi, M.Pd.',
                     'bio' => 'Memimpin dengan visi pendidikan islami yang inovatif dan berpengalaman lebih dari 20 tahun dalam dunia pendidikan.',
                     'email' => 'kepala@mtsriyadlululum.sch.id',
-                    'photo_url' => 'images/admin/pilar/kepala-default.png',
+                    'existing_photo' => 'images/admin/pilar/kepala-default.png',
+                    'photo_preview' => asset('images/admin/pilar/kepala-default.png'),
                 ],
                 [
                     'role_title' => 'Wakil Kepala Bidang Akademik',
                     'full_name' => 'Ustadz M. Ridwan, S.Pd.I',
                     'bio' => 'Mengkoordinasikan program akademik dan pengembangan kurikulum untuk mencapai standar pendidikan terbaik.',
                     'email' => 'akademik@mtsriyadlululum.sch.id',
-                    'photo_url' => 'images/admin/pilar/kepala-default.png',
+                    'existing_photo' => 'images/admin/pilar/kepala-default.png',
+                    'photo_preview' => asset('images/admin/pilar/kepala-default.png'),
                 ],
                 [
                     'role_title' => 'Wakil Kepala Bidang Kesiswaan',
                     'full_name' => 'Siti Aminah, S.Pd., M.Si',
                     'bio' => 'Membina dan mengembangkan potensi siswa melalui berbagai kegiatan kesiswaan dan pengembangan karakter.',
                     'email' => 'kesiswaan@mtsriyadlululum.sch.id',
-                    'photo_url' => 'images/admin/pilar/kepala-default.png',
+                    'existing_photo' => 'images/admin/pilar/kepala-default.png',
+                    'photo_preview' => asset('images/admin/pilar/kepala-default.png'),
                 ],
                 [
                     'role_title' => 'Wakil Kepala Bidang Sarpras',
                     'full_name' => 'H. Hendra Wijaya, M.Pd',
                     'bio' => 'Mengelola sarana dan prasarana madrasah demi mencapai visi pendidikan dan menciptakan lingkungan belajar yang aman.',
                     'email' => 'sarpras@mtsriyadlululum.sch.id',
-                    'photo_url' => 'images/admin/pilar/kepala-default.png',
+                    'existing_photo' => 'images/admin/pilar/kepala-default.png',
+                    'photo_preview' => asset('images/admin/pilar/kepala-default.png'),
                 ],
             ];
         }
 
-        return view('admin.kelembagaan.tim-kepemimpinan', [
+        return Inertia::render('Admin/Kelembagaan/ParaGuru', [
             'sectionIndex' => PengaturanSitus::getValue('guru_section_index', '05'),
             'eyebrow' => $section->eyebrow ?? 'Pendidik & Pimpinan',
             'headingTitle' => $section->title ?? 'Para Guru',

@@ -9,14 +9,15 @@ use App\Models\JalurPpdb;
 use App\Models\LogLogin;
 use App\Models\PrestasiSiswa;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class DashboardController extends Controller
 {
     /**
      * Tampilkan halaman ringkasan dashboard admin CMS.
      */
-    public function index(Request $request): View
+    public function index(Request $request): InertiaResponse
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -42,21 +43,42 @@ class DashboardController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->take(4)
-            ->get();
+            ->get()
+            ->map(function ($berita) {
+                $tanggal = $berita->published_at ?? $berita->created_at;
+                $cover = $berita->cover_image;
+
+                return [
+                    'id' => $berita->id,
+                    'title' => $berita->title,
+                    'slug' => $berita->slug,
+                    'status' => $berita->status,
+                    'formatted_date' => $tanggal ? $tanggal->translatedFormat('d M Y') : '-',
+                    'cover_image_url' => $cover
+                        ? (str_starts_with($cover, 'http') ? $cover : asset($cover))
+                        : null,
+                ];
+            });
 
         $aktivitasTerakhir = LogLogin::with('pengguna')
             ->orderByDesc('created_at')
             ->take(3)
-            ->get();
+            ->get()
+            ->map(fn ($log) => [
+                'id' => $log->id,
+                'user_name' => $log->pengguna->name ?? 'Admin',
+                'status' => $log->status,
+                'time_ago' => $log->created_at ? $log->created_at->diffForHumans() : '-',
+            ]);
 
-        return view('admin.dashboard', [
+        return Inertia::render('Admin/Dashboard', [
             'search' => $search,
             'totalBeritaTerbit' => $totalBeritaTerbit,
             'beritaMingguIni' => $beritaMingguIni,
             'totalEkstrakurikuler' => $totalEkstrakurikuler,
             'jumlahKategoriEkskul' => $jumlahKategoriEkskul,
             'totalPrestasi' => $totalPrestasi,
-            'jalurPpdbAktif' => $jalurPpdbAktif,
+            'jalurPpdbAktif' => $jalurPpdbAktif?->only('id', 'academic_year', 'tab_title', 'is_open'),
             'beritaTerbaru' => $beritaTerbaru,
             'aktivitasTerakhir' => $aktivitasTerakhir,
         ]);

@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BagianHalaman;
 use App\Models\Berita;
 use App\Models\Ekstrakurikuler;
 use App\Models\KategoriEkstrakurikuler;
+use App\Models\PengaturanSitus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class EkstrakurikulerController extends Controller
 {
@@ -32,7 +35,7 @@ class EkstrakurikulerController extends Controller
     /**
      * Tampilkan halaman manajemen kategori ekstrakurikuler.
      */
-    public function index(Request $request): View
+    public function index(Request $request): InertiaResponse
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -73,7 +76,26 @@ class EkstrakurikulerController extends Controller
             ->values()
             ->all();
 
-        return view('admin.publikasi.ekstrakurikuler.index', [
+        $heroSection = BagianHalaman::where('page_slug', 'ekstrakurikuler')
+            ->where('section_code', 'hero')
+            ->first();
+        $heroBanner = $heroSection->banner_image ?? 'images/admin/hero/lobby-default.png';
+        $heroImagesJson = PengaturanSitus::getValue('ekskul_hero_images');
+        $heroImagePaths = $heroImagesJson ? json_decode($heroImagesJson, true) : null;
+        if (! is_array($heroImagePaths) || empty($heroImagePaths)) {
+            $heroImagePaths = [$heroBanner];
+        }
+        $heroImages = collect($heroImagePaths)
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->values()
+            ->map(fn ($p) => [
+                'path' => $p,
+                'url' => asset($p),
+                'filename' => basename($p),
+            ])
+            ->all();
+
+        return Inertia::render('Admin/Publikasi/Ekstrakurikuler/Index', [
             'kategoris' => $kategoris,
             'kategoriEdit' => $kategoriEdit,
             'filterPreview' => $filterPreview,
@@ -82,15 +104,83 @@ class EkstrakurikulerController extends Controller
             'totalPeserta' => $totalPeserta,
             'icons' => self::ICONS,
             'search' => $search,
-            'totalEkstrakurikuler' => $totalEkskul,
-            'totalBeritaTerbit' => Berita::where('status', 'published')->count(),
+            'heroBannerUrl' => asset($heroImagePaths[0] ?? $heroBanner),
+            'heroBannerFilename' => basename($heroImagePaths[0] ?? $heroBanner),
+            'heroImages' => $heroImages,
+            'heroInterval' => max(1, (int) PengaturanSitus::getValue('ekskul_hero_interval', 3)),
         ]);
+    }
+
+    /**
+     * Simpan foto latar Hero halaman Ekstrakurikuler (mendukung banyak foto).
+     */
+    public function updateHeroBanner(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'banner_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'banner_image_files' => ['nullable', 'array'],
+            'banner_image_files.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'existing_hero_images' => ['nullable', 'array'],
+            'existing_hero_images.*' => ['string'],
+            'hero_interval' => ['nullable', 'integer', 'min:1', 'max:60'],
+        ]);
+
+        $heroSection = BagianHalaman::where('page_slug', 'ekstrakurikuler')
+            ->where('section_code', 'hero')
+            ->first();
+
+        $heroImagePaths = collect($request->input('existing_hero_images', []))
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->values()
+            ->all();
+
+        if (! $request->has('existing_hero_images')) {
+            $existingJson = PengaturanSitus::getValue('ekskul_hero_images');
+            $decoded = $existingJson ? json_decode($existingJson, true) : null;
+            $heroImagePaths = is_array($decoded) && ! empty($decoded)
+                ? array_values(array_filter($decoded))
+                : [$heroSection->banner_image ?? 'images/admin/hero/lobby-default.png'];
+        }
+
+        $destination = public_path('images/admin/ekstrakurikuler');
+        if (! is_dir($destination)) {
+            mkdir($destination, 0755, true);
+        }
+
+        if ($request->hasFile('banner_image_file')) {
+            $file = $request->file('banner_image_file');
+            $filename = 'ekskul-hero-' . time() . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $file->move($destination, $filename);
+            $heroImagePaths[] = 'images/admin/ekstrakurikuler/' . $filename;
+        }
+
+        if ($request->hasFile('banner_image_files')) {
+            foreach ($request->file('banner_image_files') as $file) {
+                $filename = 'ekskul-hero-' . time() . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $file->move($destination, $filename);
+                $heroImagePaths[] = 'images/admin/ekstrakurikuler/' . $filename;
+            }
+        }
+
+        if (empty($heroImagePaths)) {
+            $heroImagePaths = ['images/admin/hero/lobby-default.png'];
+        }
+
+        $bannerImagePath = $heroImagePaths[0];
+
+        PengaturanSitus::setValue('ekskul_hero_banner', $bannerImagePath, 'ekstrakurikuler_hero');
+        PengaturanSitus::setValue('ekskul_hero_images', $heroImagePaths, 'ekstrakurikuler_hero');
+        PengaturanSitus::setValue('ekskul_hero_interval', max(1, (int) $request->input('hero_interval', 3)), 'ekstrakurikuler_hero');
+
+        return redirect()
+            ->route('admin.publikasi.ekstrakurikuler.index')
+            ->with('success', 'Foto latar Hero Ekstrakurikuler berhasil diperbarui.');
     }
 
     /**
      * Tampilkan halaman manajemen data ekstrakurikuler.
      */
-    public function data(Request $request): View
+    public function data(Request $request): InertiaResponse
     {
         $search = trim((string) $request->query('q', ''));
         $kategoriFilter = trim((string) $request->query('kategori', ''));
@@ -109,7 +199,7 @@ class EkstrakurikulerController extends Controller
             ])
             ->all();
 
-        $ekskuls = Ekstrakurikuler::with('kategori')
+        $paginator = Ekstrakurikuler::with('kategori')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -124,12 +214,40 @@ class EkstrakurikulerController extends Controller
             ->paginate(6)
             ->withQueryString();
 
+        $ekskuls = [
+            'data' => $paginator->getCollection()->map(fn (Ekstrakurikuler $e) => [
+                'id' => $e->id,
+                'category_id' => $e->category_id,
+                'category_name' => $e->kategori?->name ?? '-',
+                'name' => $e->name,
+                'tagline' => $e->tagline ?? '',
+                'advisor_name' => $e->advisor_name,
+                'schedule_time' => $e->schedule_time,
+                'venue' => $e->venue,
+                'member_count' => (int) $e->member_count,
+                'thumbnail_url' => $e->thumbnail_url ?? '',
+                'thumbnail_preview' => $e->thumbnail_url ? asset($e->thumbnail_url) : '',
+                'is_active' => (bool) $e->is_active,
+            ])->all(),
+            'from' => $paginator->firstItem() ?? 0,
+            'to' => $paginator->lastItem() ?? 0,
+            'total' => $paginator->total(),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'prev_page_url' => $paginator->previousPageUrl(),
+            'next_page_url' => $paginator->nextPageUrl(),
+            'pages' => collect($paginator->getUrlRange(1, $paginator->lastPage()))
+                ->map(fn ($url, $page) => ['page' => $page, 'url' => $url])
+                ->values()
+                ->all(),
+        ];
+
         $totalUnit = Ekstrakurikuler::count();
         $totalSiswa = (int) Ekstrakurikuler::sum('member_count');
         $totalAktif = Ekstrakurikuler::where('is_active', true)->count();
         $totalKategori = KategoriEkstrakurikuler::count();
 
-        return view('admin.publikasi.ekstrakurikuler.data-eskul', [
+        return Inertia::render('Admin/Publikasi/Ekstrakurikuler/DataEskul', [
             'ekskuls' => $ekskuls,
             'kategoris' => $kategoris,
             'search' => $search,
@@ -138,9 +256,6 @@ class EkstrakurikulerController extends Controller
             'totalSiswa' => $totalSiswa,
             'totalAktif' => $totalAktif,
             'totalKategori' => $totalKategori,
-            'icons' => self::ICONS,
-            'totalEkstrakurikuler' => $totalUnit,
-            'totalBeritaTerbit' => Berita::where('status', 'published')->count(),
         ]);
     }
 

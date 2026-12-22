@@ -9,15 +9,20 @@ use App\Models\PengaturanSitus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class VisiMisiController extends Controller
 {
     /**
      * Tampilkan halaman pengaturan Visi & Misi Sekolah.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
+        $heroSection = BagianHalaman::where('page_slug', 'tentang')
+            ->where('section_code', 'hero')
+            ->first();
+
         $visiSection = BagianHalaman::where('page_slug', 'tentang')
             ->where('section_code', '01')
             ->first();
@@ -51,15 +56,29 @@ class VisiMisiController extends Controller
             ];
         }
 
-        return view('admin.kelembagaan.visi-misi', [
+        $heroBannerImage = $heroSection->banner_image ?? 'images/admin/hero/lobby-default.png';
+        $bannerImage = $visiSection->banner_image ?? 'images/admin/hero/lobby-default.png';
+
+        return Inertia::render('Admin/Kelembagaan/VisiMisi', [
             'sectionIndex' => $sectionIndex,
             'sectionTitle' => $visiSection->eyebrow ?? 'Visi Sekolah',
             'visionText' => $visiSection->title ?? 'Menciptakan lingkungan pendidikan yang positif, bersemangat, serta menginspirasi yang menghargai dan mendorong peserta didik menjadi pembelajar sepanjang hayat.',
-            'highlightedWords' => $highlightedWords,
-            'bannerImage' => $visiSection->banner_image ?? 'images/admin/hero/lobby-default.png',
+            'highlightedWords' => array_values($highlightedWords),
+            'heroBannerImageUrl' => asset($heroBannerImage),
+            'heroBannerFilename' => basename($heroBannerImage),
+            'heroBannerFit' => PengaturanSitus::getValue('tentang_hero_banner_fit', 'cover'),
+            'heroBannerPosX' => (int) PengaturanSitus::getValue('tentang_hero_banner_pos_x', '50'),
+            'heroBannerPosY' => (int) PengaturanSitus::getValue('tentang_hero_banner_pos_y', '50'),
+            'heroBannerScale' => (int) PengaturanSitus::getValue('tentang_hero_banner_scale', '100'),
+            'bannerImageUrl' => asset($bannerImage),
+            'bannerFilename' => basename($bannerImage),
+            'bannerFit' => PengaturanSitus::getValue('visi_banner_fit', 'cover'),
+            'bannerPosX' => (int) PengaturanSitus::getValue('visi_banner_pos_x', '50'),
+            'bannerPosY' => (int) PengaturanSitus::getValue('visi_banner_pos_y', '50'),
+            'bannerScale' => (int) PengaturanSitus::getValue('visi_banner_scale', '100'),
             'missionHeading' => $misiSection->title ?? 'Delapan langkah mewujudkan visi.',
             'missionSubheading' => $misiSection->subtitle ?? 'Komitmen yang menjadi pegangan seluruh civitas madrasah.',
-            'missions' => $missions,
+            'missions' => array_values($missions),
         ]);
     }
 
@@ -79,11 +98,36 @@ class VisiMisiController extends Controller
             'missions' => ['required', 'array', 'min:1'],
             'missions.*' => ['nullable', 'string', 'max:1000'],
             'banner_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'banner_fit' => ['nullable', 'in:cover,contain'],
+            'banner_pos_x' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'banner_pos_y' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'banner_scale' => ['nullable', 'integer', 'min:100', 'max:160'],
+            'hero_banner_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'hero_banner_fit' => ['nullable', 'in:cover,contain'],
+            'hero_banner_pos_x' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'hero_banner_pos_y' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'hero_banner_scale' => ['nullable', 'integer', 'min:100', 'max:160'],
         ]);
+
+        $heroSection = BagianHalaman::where('page_slug', 'tentang')
+            ->where('section_code', 'hero')
+            ->first();
 
         $visiSection = BagianHalaman::where('page_slug', 'tentang')
             ->where('section_code', '01')
             ->first();
+
+        $heroBannerPath = $heroSection->banner_image ?? 'images/admin/hero/lobby-default.png';
+        if ($request->hasFile('hero_banner_image_file')) {
+            $file = $request->file('hero_banner_image_file');
+            $filename = 'tentang-hero-' . time() . '.' . $file->getClientOriginalExtension();
+            $destination = public_path('images/admin/kelembagaan');
+            if (! is_dir($destination)) {
+                mkdir($destination, 0755, true);
+            }
+            $file->move($destination, $filename);
+            $heroBannerPath = 'images/admin/kelembagaan/' . $filename;
+        }
 
         $bannerPath = $visiSection->banner_image ?? 'images/admin/hero/lobby-default.png';
 
@@ -110,7 +154,17 @@ class VisiMisiController extends Controller
             ->values()
             ->all();
 
-        DB::transaction(function () use ($validated, $bannerPath, $highlightedWords, $missions) {
+        DB::transaction(function () use ($validated, $heroBannerPath, $bannerPath, $highlightedWords, $missions) {
+            BagianHalaman::updateOrCreate(
+                [
+                    'page_slug' => 'tentang',
+                    'section_code' => 'hero',
+                ],
+                [
+                    'banner_image' => $heroBannerPath,
+                ]
+            );
+
             BagianHalaman::updateOrCreate(
                 [
                     'page_slug' => 'tentang',
@@ -137,6 +191,14 @@ class VisiMisiController extends Controller
             );
 
             PengaturanSitus::setValue('visi_section_index', trim($validated['section_index']), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('visi_banner_fit', $validated['banner_fit'] ?? 'cover', 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('visi_banner_pos_x', (string) ($validated['banner_pos_x'] ?? 50), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('visi_banner_pos_y', (string) ($validated['banner_pos_y'] ?? 50), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('visi_banner_scale', (string) ($validated['banner_scale'] ?? 100), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('tentang_hero_banner_fit', $validated['hero_banner_fit'] ?? 'cover', 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('tentang_hero_banner_pos_x', (string) ($validated['hero_banner_pos_x'] ?? 50), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('tentang_hero_banner_pos_y', (string) ($validated['hero_banner_pos_y'] ?? 50), 'kelembagaan_visi_misi');
+            PengaturanSitus::setValue('tentang_hero_banner_scale', (string) ($validated['hero_banner_scale'] ?? 100), 'kelembagaan_visi_misi');
 
             MisiMadrasah::query()->delete();
             foreach ($missions as $index => $missionText) {

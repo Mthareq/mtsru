@@ -10,14 +10,15 @@ use App\Models\TeksBerjalan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class HeroRunningTextController extends Controller
 {
     /**
      * Tampilkan form pengaturan Hero & Running Text halaman beranda.
      */
-    public function edit(): View
+    public function edit(): InertiaResponse
     {
         $hero = BagianHalaman::where('page_slug', 'beranda')
             ->where('section_code', 'hero')
@@ -61,9 +62,26 @@ class HeroRunningTextController extends Controller
             ]);
         }
 
-        return view('admin.beranda.hero-running-text', [
+        $bannerImage = $hero->banner_image ?? 'images/admin/hero/lobby-default.png';
+        $bannerImagesJson = $settings->get('hero_banner_images');
+        $bannerImagePaths = $bannerImagesJson ? json_decode($bannerImagesJson, true) : null;
+        if (! is_array($bannerImagePaths) || empty($bannerImagePaths)) {
+            $bannerImagePaths = [$bannerImage];
+        }
+        $bannerImages = collect($bannerImagePaths)
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->values()
+            ->map(fn ($p) => [
+                'path' => $p,
+                'url' => asset($p),
+                'filename' => basename($p),
+            ])
+            ->all();
+
+        return Inertia::render('Admin/Beranda/HeroRunningText', [
             'eyebrow' => $hero->eyebrow ?? 'MTS Riyadlul Ulum · Bendungan',
             'title' => $hero->title ?? 'MTS Riyadlul Ulum',
+            'titleHighlight' => $settings->get('hero_title_highlight', 'Bendungan'),
             'slogan' => $settings->get('hero_slogan', 'Belajar, Berkarya, Berprestasi.'),
             'subtitle' => $hero->subtitle ?? 'Madrasah yang menumbuhkan siswa berkarakter islami, berprestasi, dan berwawasan global.',
             'ctaLabel' => $hero->cta_label ?? 'Kenali Sekolah Kami',
@@ -71,11 +89,18 @@ class HeroRunningTextController extends Controller
             'secondaryCtaLabel' => $settings->get('hero_secondary_cta_label', 'PSB Online'),
             'secondaryCtaUrl' => $settings->get('hero_secondary_cta_url', '/ppdb'),
             'isHeroVisible' => (bool) ($settings->get('hero_visible', '1')),
-            'bannerImage' => $hero->banner_image ?? 'images/admin/hero/lobby-default.png',
-            'badges' => $badges,
+            'bannerImageUrl' => asset($bannerImagePaths[0] ?? $bannerImage),
+            'bannerFilename' => basename($bannerImagePaths[0] ?? $bannerImage),
+            'bannerImages' => $bannerImages,
+            'bannerInterval' => max(1, (int) $settings->get('hero_banner_interval', 3)),
+            'badges' => array_values($badges),
             'marqueeSpeed' => $settings->get('marquee_speed', 'normal'),
-            'runningTexts' => $runningTexts,
-            'heroQuickStats' => $heroQuickStats->take(3)->values(),
+            'runningTexts' => array_values($runningTexts),
+            'heroQuickStats' => $heroQuickStats->take(3)->values()->map(fn ($q) => [
+                'numeric_value' => (int) $q->numeric_value,
+                'suffix' => $q->suffix ?? '+',
+                'label' => $q->label,
+            ])->all(),
         ]);
     }
 
@@ -87,6 +112,7 @@ class HeroRunningTextController extends Controller
         $validated = $request->validate([
             'eyebrow' => ['nullable', 'string', 'max:120'],
             'title' => ['required', 'string', 'max:255'],
+            'title_highlight' => ['nullable', 'string', 'max:255'],
             'slogan' => ['nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:1000'],
             'cta_label' => ['nullable', 'string', 'max:100'],
@@ -104,20 +130,50 @@ class HeroRunningTextController extends Controller
             'hero_quick.*.suffix' => ['nullable', 'string', 'max:10'],
             'hero_quick.*.label' => ['required', 'string', 'max:100'],
             'banner_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'banner_image_files' => ['nullable', 'array'],
+            'banner_image_files.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'existing_banner_images' => ['nullable', 'array'],
+            'existing_banner_images.*' => ['string'],
+            'banner_interval' => ['nullable', 'integer', 'min:1', 'max:60'],
         ]);
 
         $hero = BagianHalaman::where('page_slug', 'beranda')
             ->where('section_code', 'hero')
             ->first();
 
-        $bannerImagePath = $hero->banner_image ?? 'images/admin/hero/lobby-default.png';
+        $bannerImagePaths = collect($request->input('existing_banner_images', []))
+            ->filter(fn ($p) => is_string($p) && trim($p) !== '')
+            ->values()
+            ->all();
+
+        if (! $request->has('existing_banner_images')) {
+            $existingJson = PengaturanSitus::getValue('hero_banner_images');
+            $decoded = $existingJson ? json_decode($existingJson, true) : null;
+            $bannerImagePaths = is_array($decoded) && ! empty($decoded)
+                ? array_values(array_filter($decoded))
+                : [$hero->banner_image ?? 'images/admin/hero/lobby-default.png'];
+        }
 
         if ($request->hasFile('banner_image_file')) {
             $file = $request->file('banner_image_file');
-            $filename = 'hero-' . time() . '.' . $file->getClientOriginalExtension();
+            $filename = 'hero-' . time() . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('images/admin/hero'), $filename);
-            $bannerImagePath = 'images/admin/hero/' . $filename;
+            $bannerImagePaths[] = 'images/admin/hero/' . $filename;
         }
+
+        if ($request->hasFile('banner_image_files')) {
+            foreach ($request->file('banner_image_files') as $file) {
+                $filename = 'hero-' . time() . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $file->move(public_path('images/admin/hero'), $filename);
+                $bannerImagePaths[] = 'images/admin/hero/' . $filename;
+            }
+        }
+
+        if (empty($bannerImagePaths)) {
+            $bannerImagePaths = [$hero->banner_image ?? 'images/admin/hero/lobby-default.png'];
+        }
+
+        $bannerImagePath = $bannerImagePaths[0];
 
         $badges = collect($validated['badges'] ?? [])
             ->map(fn ($item) => trim((string) $item))
@@ -131,7 +187,7 @@ class HeroRunningTextController extends Controller
             ->values()
             ->all();
 
-        DB::transaction(function () use ($validated, $request, $bannerImagePath, $badges, $runningTexts) {
+        DB::transaction(function () use ($validated, $request, $bannerImagePath, $bannerImagePaths, $badges, $runningTexts) {
             BagianHalaman::updateOrCreate(
                 [
                     'page_slug' => 'beranda',
@@ -148,10 +204,13 @@ class HeroRunningTextController extends Controller
             );
 
             PengaturanSitus::setValue('hero_visible', $request->boolean('is_hero_visible') ? '1' : '0', 'beranda_hero');
+            PengaturanSitus::setValue('hero_title_highlight', $validated['title_highlight'] ?? '', 'beranda_hero');
             PengaturanSitus::setValue('hero_slogan', $validated['slogan'] ?? '', 'beranda_hero');
             PengaturanSitus::setValue('hero_secondary_cta_label', $validated['secondary_cta_label'] ?? '', 'beranda_hero');
             PengaturanSitus::setValue('hero_secondary_cta_url', $validated['secondary_cta_url'] ?? '', 'beranda_hero');
             PengaturanSitus::setValue('hero_badges', $badges, 'beranda_hero');
+            PengaturanSitus::setValue('hero_banner_images', $bannerImagePaths, 'beranda_hero');
+            PengaturanSitus::setValue('hero_banner_interval', max(1, (int) ($validated['banner_interval'] ?? 3)), 'beranda_hero');
             PengaturanSitus::setValue('marquee_speed', $validated['marquee_speed'], 'beranda_hero');
 
             TeksBerjalan::query()->delete();
