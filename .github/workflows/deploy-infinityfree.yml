@@ -14,31 +14,25 @@ jobs:
       - name: Ambil kode terbaru
         uses: actions/checkout@v4
 
-      - name: Siapkan PHP + Composer
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          tools: composer:v2
-
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
 
-      - name: Install dependency PHP (production saja)
-        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
-
       - name: Build aset Vite
         run: npm ci && npm run build
 
       # InfinityFree: file aplikasi di ROOT AKUN, isi public/ di dalam htdocs/
+      # vendor/ sengaja tidak disync: ~5800 file kecil membuat FTP sangat lambat.
+      # Upload vendor/ SATU KALI saja via FileZilla ke root akun (lihat PANDUAN.txt).
       - name: Susun struktur folder untuk InfinityFree
         run: |
           mkdir -p deploy/htdocs
           rsync -a \
             --exclude='deploy' \
             --exclude='public' \
+            --exclude='vendor' \
             --exclude='.git' \
             --exclude='.github' \
             --exclude='node_modules' \
