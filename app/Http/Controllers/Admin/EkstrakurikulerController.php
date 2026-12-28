@@ -222,6 +222,11 @@ class EkstrakurikulerController extends Controller
                 'name' => $e->name,
                 'tagline' => $e->tagline ?? '',
                 'advisor_name' => $e->advisor_name,
+                'advisor_photo_url' => $e->advisor_photo_url ?? '',
+                'advisor_photo_preview' => $e->advisor_photo_url ? asset($e->advisor_photo_url) : '',
+                'about_text' => $e->about_text ?? '',
+                'benefits' => is_array($e->benefits) ? array_values($e->benefits) : [],
+                'whatsapp_url' => $e->whatsapp_url ?? '',
                 'schedule_time' => $e->schedule_time,
                 'venue' => $e->venue,
                 'member_count' => (int) $e->member_count,
@@ -369,12 +374,17 @@ class EkstrakurikulerController extends Controller
         $validated = $this->validateEkskul($request);
         $categoryId = (int) $validated['category_id'];
         $thumbnail = $this->simpanThumbnail($request, $validated);
+        $advisorPhoto = $this->simpanAdvisorPhoto($request, $validated);
 
         Ekstrakurikuler::create([
             'category_id' => $categoryId,
             'name' => trim((string) $validated['name']),
             'tagline' => trim((string) ($validated['tagline'] ?? '')) ?: null,
             'advisor_name' => trim((string) $validated['advisor_name']),
+            'advisor_photo_url' => $advisorPhoto,
+            'about_text' => trim((string) ($validated['about_text'] ?? '')) ?: null,
+            'benefits' => $this->normalizeBenefits($validated['benefits'] ?? []),
+            'whatsapp_url' => trim((string) ($validated['whatsapp_url'] ?? '')) ?: null,
             'schedule_time' => trim((string) $validated['schedule_time']),
             'venue' => trim((string) $validated['venue']),
             'member_count' => (int) $validated['member_count'],
@@ -395,12 +405,17 @@ class EkstrakurikulerController extends Controller
         $validated = $this->validateEkskul($request);
         $categoryId = (int) $validated['category_id'];
         $thumbnail = $this->simpanThumbnail($request, $validated) ?? $ekskul->thumbnail_url;
+        $advisorPhoto = $this->simpanAdvisorPhoto($request, $validated) ?? $ekskul->advisor_photo_url;
 
         $ekskul->update([
             'category_id' => $categoryId,
             'name' => trim((string) $validated['name']),
             'tagline' => trim((string) ($validated['tagline'] ?? '')) ?: null,
             'advisor_name' => trim((string) $validated['advisor_name']),
+            'advisor_photo_url' => $advisorPhoto,
+            'about_text' => trim((string) ($validated['about_text'] ?? '')) ?: null,
+            'benefits' => $this->normalizeBenefits($validated['benefits'] ?? []),
+            'whatsapp_url' => trim((string) ($validated['whatsapp_url'] ?? '')) ?: null,
             'schedule_time' => trim((string) $validated['schedule_time']),
             'venue' => trim((string) $validated['venue']),
             'member_count' => (int) $validated['member_count'],
@@ -466,6 +481,12 @@ class EkstrakurikulerController extends Controller
             'tagline' => ['nullable', 'string', 'max:180'],
             'category_id' => ['required', 'integer', 'exists:kategori_ekstrakurikuler,id'],
             'advisor_name' => ['required', 'string', 'max:150'],
+            'advisor_photo_url' => ['nullable', 'string', 'max:500'],
+            'advisor_photo_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'about_text' => ['nullable', 'string', 'max:3000'],
+            'benefits' => ['nullable', 'array', 'max:12'],
+            'benefits.*' => ['string', 'max:150'],
+            'whatsapp_url' => ['nullable', 'string', 'max:500'],
             'schedule_time' => ['required', 'string', 'max:120'],
             'venue' => ['required', 'string', 'max:120'],
             'member_count' => ['required', 'integer', 'min:0'],
@@ -497,6 +518,50 @@ class EkstrakurikulerController extends Controller
         $file->move($destination, $filename);
 
         return 'images/admin/ekskul/' . $filename;
+    }
+
+    /**
+     * Simpan berkas foto pembina bila diunggah, jika tidak pakai URL yang diisi.
+     *
+     * @param array<string, mixed> $validated
+     */
+    private function simpanAdvisorPhoto(Request $request, array $validated): ?string
+    {
+        if (! $request->hasFile('advisor_photo_file')) {
+            $url = trim((string) ($validated['advisor_photo_url'] ?? ''));
+
+            return $url !== '' ? $url : null;
+        }
+
+        $file = $request->file('advisor_photo_file');
+        $filename = 'pembina-' . time() . '.' . $file->getClientOriginalExtension();
+        $destination = public_path('images/admin/ekskul/pembina');
+        if (! is_dir($destination)) {
+            mkdir($destination, 0755, true);
+        }
+        $file->move($destination, $filename);
+
+        return 'images/admin/ekskul/pembina/' . $filename;
+    }
+
+    /**
+     * Bersihkan daftar manfaat dari baris kosong.
+     *
+     * @param  mixed $benefits
+     * @return array<int, string>|null
+     */
+    private function normalizeBenefits(mixed $benefits): ?array
+    {
+        if (! is_array($benefits)) {
+            return null;
+        }
+
+        $clean = array_values(array_filter(
+            array_map(fn ($item) => trim((string) $item), $benefits),
+            fn (string $item) => $item !== ''
+        ));
+
+        return $clean !== [] ? $clean : null;
     }
 
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import PublikLayout from '../../../Layouts/PublikLayout';
+import DetailEkskul from './components/DetailEkskul';
 
 function CategoryIcon({ name, className = 'w-4 h-4' }) {
     switch (name) {
@@ -122,10 +123,17 @@ export default function Index({ hero = {}, categories = [], totalEkskul = 0 }) {
                         <div className="mt-8 flex flex-wrap items-center gap-3.5">
                             <a
                                 href="#kategori-ekskul"
-                                className="inline-flex items-center gap-3 rounded-full bg-white hover:bg-background text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md transition-colors"
+                                className="btn-wave group inline-flex items-center gap-3 rounded-full bg-white text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md"
                             >
-                                <span>Jelajahi ekskul</span>
-                                <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
+                                <span className="btn-wave__fill text-accent" aria-hidden="true">
+                                    <svg className="btn-wave__crest" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false">
+                                        <path d="M0,20 L0,10 Q25,0 50,10 T100,10 T150,10 T200,10 L200,20 Z" fill="currentColor" />
+                                    </svg>
+                                </span>
+                                <span className="relative transition-colors duration-500 group-hover:text-primary-forest">
+                                    Jelajahi ekskul
+                                </span>
+                                <span className="relative w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center transition-all duration-300 ease-out group-hover:bg-primary-deep group-hover:text-accent group-hover:translate-x-1">
                                     <svg
                                         className="w-4 h-4"
                                         viewBox="0 0 24 24"
@@ -158,19 +166,12 @@ export default function Index({ hero = {}, categories = [], totalEkskul = 0 }) {
                     <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
                         <div>
                             <div className="flex items-center gap-2.5 mb-3">
-                                <span className="w-7 h-7 rounded-full bg-primary text-accent flex items-center justify-center shrink-0">
-                                    <svg
-                                        className="w-3.5 h-3.5"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2.2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    >
-                                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                                    </svg>
+                                <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-white">
+                                    <img
+                                        src="/images/logo-mtsru.png"
+                                        alt="Logo MTS Riyadlul Ulum"
+                                        className="w-full h-full object-contain p-0.5"
+                                    />
                                 </span>
                                 <span className="text-primary font-extrabold text-xs tracking-wider">
                                     01
@@ -262,14 +263,14 @@ export default function Index({ hero = {}, categories = [], totalEkskul = 0 }) {
                                         {category.items.map((item) => (
                                             <article
                                                 key={item.id}
-                                                className="rounded-[24px] bg-white border border-surface-alt overflow-hidden flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition-all"
+                                                className="group/card rounded-[24px] bg-white border border-surface-alt overflow-hidden flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-12px_rgba(31,49,18,0.22)] hover:border-primary/20"
                                             >
                                                 {/* Card Image Header */}
                                                 <div className="relative aspect-[16/10] bg-primary-deep overflow-hidden">
                                                     <img
                                                         src={item.thumbnail_url}
                                                         alt={item.name}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-110"
                                                     />
                                                     <div
                                                         className="absolute inset-0"
@@ -372,11 +373,18 @@ export default function Index({ hero = {}, categories = [], totalEkskul = 0 }) {
                                                     <div className="pt-2 mt-auto">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setSelectedEkskul(item)}
-                                                            className="w-full inline-flex items-center justify-between rounded-full bg-primary hover:bg-primary-hover text-white font-bold text-xs pl-5 pr-2 py-2 transition-colors cursor-pointer"
+                                                            onClick={() => setSelectedEkskul({ ...item, category_name: category.name })}
+                                                            className="btn-wave group/btn w-full inline-flex items-center justify-between rounded-full bg-primary text-white font-bold text-xs pl-5 pr-2 py-2 cursor-pointer"
                                                         >
-                                                            <span>Lihat Selengkapnya</span>
-                                                            <span className="w-7 h-7 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                                                            <span className="btn-wave__fill text-accent" aria-hidden="true">
+                                                                <svg className="btn-wave__crest" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false">
+                                                                    <path d="M0,20 L0,10 Q25,0 50,10 T100,10 T150,10 T200,10 L200,20 Z" fill="currentColor" />
+                                                                </svg>
+                                                            </span>
+                                                            <span className="relative transition-colors duration-500 group-hover/btn:text-primary-deep">
+                                                                Lihat Selengkapnya
+                                                            </span>
+                                                            <span className="relative w-7 h-7 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0 transition-all duration-300 ease-out group-hover/btn:bg-white group-hover/btn:text-primary group-hover/btn:translate-x-1">
                                                                 <svg
                                                                     className="w-3.5 h-3.5"
                                                                     viewBox="0 0 24 24"
@@ -402,74 +410,13 @@ export default function Index({ hero = {}, categories = [], totalEkskul = 0 }) {
                 </div>
             </section>
 
-            {/* Detail Modal */}
+            {/* Detail Selengkapnya */}
             {selectedEkskul && (
-                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-                    <div className="bg-white border border-surface-alt rounded-[24px] w-full max-w-lg overflow-hidden shadow-xl">
-                        <div className="relative h-52 bg-primary-deep">
-                            <img
-                                src={selectedEkskul.thumbnail_url}
-                                alt={selectedEkskul.name}
-                                className="w-full h-full object-cover"
-                            />
-                            <div
-                                className="absolute inset-0"
-                                style={{
-                                    background:
-                                        'linear-gradient(180deg, rgba(31,49,18,0.15) 30%, rgba(31,49,18,0.92) 100%)',
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setSelectedEkskul(null)}
-                                className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/40 text-white hover:bg-black/60 flex items-center justify-center font-bold cursor-pointer"
-                            >
-                                &times;
-                            </button>
-                            <div className="absolute inset-x-5 bottom-4 text-white">
-                                <span className="inline-block rounded-full bg-accent text-primary-deep px-3 py-0.5 text-[10px] font-extrabold mb-1.5">
-                                    {selectedEkskul.member_count} Siswa Aktif
-                                </span>
-                                <h3 className="font-extrabold text-xl leading-snug">
-                                    {selectedEkskul.name}
-                                </h3>
-                            </div>
-                        </div>
-
-                        <div className="p-6 space-y-4">
-                            {selectedEkskul.tagline && (
-                                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-                                    {selectedEkskul.tagline}
-                                </p>
-                            )}
-
-                            <div className="rounded-2xl bg-background border border-surface-alt p-4 space-y-2 text-xs">
-                                <p>
-                                    <span className="font-bold text-primary">Pembina:</span>{' '}
-                                    <span className="text-text-main">{selectedEkskul.advisor_name || '-'}</span>
-                                </p>
-                                <p>
-                                    <span className="font-bold text-primary">Tempat:</span>{' '}
-                                    <span className="text-text-main">{selectedEkskul.venue || '-'}</span>
-                                </p>
-                                <p>
-                                    <span className="font-bold text-primary">Jadwal:</span>{' '}
-                                    <span className="text-text-main">{selectedEkskul.schedule_time || '-'}</span>
-                                </p>
-                            </div>
-
-                            <div className="flex justify-end">
-                                <button
-                                    type="button"
-                                    onClick={() => setSelectedEkskul(null)}
-                                    className="h-9 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Tutup
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <DetailEkskul
+                    ekskul={selectedEkskul}
+                    whatsappFallback={props.school?.whatsapp || ''}
+                    onClose={() => setSelectedEkskul(null)}
+                />
             )}
         </PublikLayout>
     );

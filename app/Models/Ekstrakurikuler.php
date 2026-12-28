@@ -24,6 +24,10 @@ class Ekstrakurikuler extends Model
         'name',
         'tagline',
         'advisor_name',
+        'advisor_photo_url',
+        'about_text',
+        'benefits',
+        'whatsapp_url',
         'schedule_time',
         'venue',
         'member_count',
@@ -38,6 +42,7 @@ class Ekstrakurikuler extends Model
      */
     protected $casts = [
         'member_count' => 'integer',
+        'benefits' => 'array',
         'is_active' => 'boolean',
     ];
 

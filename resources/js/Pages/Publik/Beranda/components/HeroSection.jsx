@@ -120,10 +120,17 @@ export default function HeroSection({ hero = {}, marquee = {} }) {
                                                 href={ctaUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-3 rounded-full bg-white hover:bg-background text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md transition-colors"
+                                                className="btn-wave group inline-flex items-center gap-3 rounded-full bg-white text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md"
                                             >
-                                                <span>{ctaLabel}</span>
-                                                <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
+                                                <span className="btn-wave__fill text-accent" aria-hidden="true">
+                                                    <svg className="btn-wave__crest" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false">
+                                                        <path d="M0,20 L0,10 Q25,0 50,10 T100,10 T150,10 T200,10 L200,20 Z" fill="currentColor" />
+                                                    </svg>
+                                                </span>
+                                                <span className="relative transition-colors duration-500 group-hover:text-primary-forest">
+                                                    {ctaLabel}
+                                                </span>
+                                                <span className="relative w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center transition-all duration-300 ease-out group-hover:bg-primary-deep group-hover:text-accent group-hover:translate-x-1">
                                                     <svg
                                                         className="w-4 h-4"
                                                         viewBox="0 0 24 24"
@@ -140,10 +147,17 @@ export default function HeroSection({ hero = {}, marquee = {} }) {
                                         ) : (
                                             <Link
                                                 href={ctaUrl || '/tentang-kami'}
-                                                className="inline-flex items-center gap-3 rounded-full bg-white hover:bg-background text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md transition-colors"
+                                                className="btn-wave group inline-flex items-center gap-3 rounded-full bg-white text-primary-deep font-bold text-xs sm:text-[13px] pl-6 pr-2.5 py-2.5 shadow-md"
                                             >
-                                                <span>{ctaLabel}</span>
-                                                <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
+                                                <span className="btn-wave__fill text-accent" aria-hidden="true">
+                                                    <svg className="btn-wave__crest" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false">
+                                                        <path d="M0,20 L0,10 Q25,0 50,10 T100,10 T150,10 T200,10 L200,20 Z" fill="currentColor" />
+                                                    </svg>
+                                                </span>
+                                                <span className="relative transition-colors duration-500 group-hover:text-primary-forest">
+                                                    {ctaLabel}
+                                                </span>
+                                                <span className="relative w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center transition-all duration-300 ease-out group-hover:bg-primary-deep group-hover:text-accent group-hover:translate-x-1">
                                                     <svg
                                                         className="w-4 h-4"
                                                         viewBox="0 0 24 24"

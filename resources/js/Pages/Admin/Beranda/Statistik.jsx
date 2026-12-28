@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
 export default function Statistik({
-    sectionIndex = '03',
+    sectionIndex = '02',
     eyebrow = 'Dalam Angka',
     title = 'Prestasi &',
     highlightedWord = 'Pencapaian',

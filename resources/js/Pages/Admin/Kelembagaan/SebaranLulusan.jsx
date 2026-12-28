@@ -293,12 +293,7 @@ export default function SebaranLulusan({
                                 <tbody className="divide-y divide-surface-alt">
                                     {data.schools.map((school, index) => {
                                         const count = Math.max(0, parseInt(school.student_count || 0, 10) || 0);
-                                        const rankBadgeClass =
-                                            index === 0
-                                                ? 'bg-primary text-background'
-                                                : index === 1
-                                                ? 'bg-accent text-primary-deep'
-                                                : 'bg-surface-alt text-primary';
+                                        const rankBadgeClass = 'bg-primary text-background';
 
                                         return (
                                             <tr key={index}>

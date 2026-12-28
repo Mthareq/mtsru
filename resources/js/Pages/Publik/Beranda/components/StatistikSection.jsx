@@ -48,7 +48,7 @@ function AnimatedNumber({ value, animate }) {
 
 export default function StatistikSection({ stats = {} }) {
     const {
-        sectionIndex = '03',
+        sectionIndex = '02',
         eyebrow = 'Dalam Angka',
         title = 'Prestasi &',
         highlightedWord = 'Pencapaian',
@@ -69,19 +69,12 @@ export default function StatistikSection({ stats = {} }) {
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
                     <div>
                         <div className="flex items-center gap-2.5 mb-4">
-                            <span className="w-7 h-7 rounded-full border border-accent/60 bg-accent/10 text-accent flex items-center justify-center shrink-0">
-                                <svg
-                                    className="w-3.5 h-3.5"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                                </svg>
+                            <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-white">
+                                <img
+                                    src="/images/logo-mtsru.png"
+                                    alt="Logo MTS Riyadlul Ulum"
+                                    className="w-full h-full object-contain p-0.5"
+                                />
                             </span>
                             <span className="text-accent font-extrabold text-xs tracking-wider">
                                 {sectionIndex}

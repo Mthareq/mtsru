@@ -17,6 +17,8 @@ export default function DataEskul({
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [fileName, setFileName] = useState('Belum ada file dipilih');
+    const [advisorPhotoFileName, setAdvisorPhotoFileName] = useState('Belum ada file dipilih');
+    const [benefitsText, setBenefitsText] = useState('');
 
     useEffect(() => {
         setRows(initialEkskuls.data || []);
@@ -28,6 +30,11 @@ export default function DataEskul({
         tagline: '',
         category_id: kategoris[0]?.id || '',
         advisor_name: '',
+        advisor_photo_url: '',
+        advisor_photo_file: null,
+        about_text: '',
+        benefits: [],
+        whatsapp_url: '',
         schedule_time: '',
         venue: '',
         member_count: 0,
@@ -39,6 +46,8 @@ export default function DataEskul({
     const openAddModal = () => {
         setEditingId(null);
         setFileName('Belum ada file dipilih');
+        setAdvisorPhotoFileName('Belum ada file dipilih');
+        setBenefitsText('');
         reset();
         setData({
             _method: 'POST',
@@ -46,6 +55,11 @@ export default function DataEskul({
             tagline: '',
             category_id: kategoris[0]?.id || '',
             advisor_name: '',
+            advisor_photo_url: '',
+            advisor_photo_file: null,
+            about_text: '',
+            benefits: [],
+            whatsapp_url: '',
             schedule_time: '',
             venue: '',
             member_count: 0,
@@ -59,12 +73,19 @@ export default function DataEskul({
     const openEditModal = (ekskul) => {
         setEditingId(ekskul.id);
         setFileName('Belum ada file dipilih');
+        setAdvisorPhotoFileName('Belum ada file dipilih');
+        setBenefitsText((ekskul.benefits || []).join('\n'));
         setData({
             _method: 'PUT',
             name: ekskul.name || '',
             tagline: ekskul.tagline || '',
             category_id: ekskul.category_id || kategoris[0]?.id || '',
             advisor_name: ekskul.advisor_name || '',
+            advisor_photo_url: ekskul.advisor_photo_url || '',
+            advisor_photo_file: null,
+            about_text: ekskul.about_text || '',
+            benefits: ekskul.benefits || [],
+            whatsapp_url: ekskul.whatsapp_url || '',
             schedule_time: ekskul.schedule_time || '',
             venue: ekskul.venue || '',
             member_count: ekskul.member_count ?? 0,
@@ -300,7 +321,18 @@ export default function DataEskul({
                                                 {ekskul.category_name}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-4 text-[12px] leading-5 text-primary">{ekskul.advisor_name}</td>
+                                        <td className="px-4 py-4">
+                                            <div className="flex items-center gap-2.5">
+                                                {ekskul.advisor_photo_preview && (
+                                                    <img
+                                                        src={ekskul.advisor_photo_preview}
+                                                        alt=""
+                                                        className="w-8 h-8 rounded-full object-cover border border-surface-alt shrink-0"
+                                                    />
+                                                )}
+                                                <span className="text-[12px] leading-5 text-primary">{ekskul.advisor_name}</span>
+                                            </div>
+                                        </td>
                                         <td className="px-4 py-4">
                                             <span className="flex items-start gap-1.5 text-[12px] leading-5 text-primary">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-4 h-4 mt-0.5 text-[#B56D05] shrink-0">
@@ -543,38 +575,106 @@ export default function DataEskul({
 
                                 <div className="md:col-span-2">
                                     <label className="block text-[12px] font-bold text-primary-soft mb-2">Foto / Thumbnail</label>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="w-full h-[46px] px-2 rounded-[24px] bg-background/60 border border-surface-alt flex items-center gap-3">
+                                        <label
+                                            htmlFor="ekskul-thumbnail-file"
+                                            className="shrink-0 h-8 px-4 rounded-full bg-primary hover:bg-primary-hover transition-colors text-[12px] font-bold text-background flex items-center cursor-pointer"
+                                        >
+                                            Pilih File
+                                        </label>
                                         <input
-                                            type="text"
-                                            maxLength={500}
-                                            value={data.thumbnail_url}
-                                            onChange={(e) => setData('thumbnail_url', e.target.value)}
-                                            placeholder="Atau isi path gambar, mis. images/admin/ekskul/foto.png"
-                                            className="w-full h-[46px] px-4 rounded-[24px] bg-background/60 border border-surface-alt focus:border-primary text-[13px] text-primary focus:outline-none"
+                                            id="ekskul-thumbnail-file"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                setData('thumbnail_file', f || null);
+                                                setFileName(f ? f.name : 'Belum ada file dipilih');
+                                            }}
+                                            className="sr-only"
                                         />
-                                        <div className="w-full h-[46px] px-2 rounded-[24px] bg-background/60 border border-surface-alt flex items-center gap-3">
-                                            <label
-                                                htmlFor="ekskul-thumbnail-file"
-                                                className="shrink-0 h-8 px-4 rounded-full bg-primary hover:bg-primary-hover transition-colors text-[12px] font-bold text-background flex items-center cursor-pointer"
-                                            >
-                                                Pilih File
-                                            </label>
-                                            <input
-                                                id="ekskul-thumbnail-file"
-                                                type="file"
-                                                accept="image/jpeg,image/png,image/webp"
-                                                onChange={(e) => {
-                                                    const f = e.target.files?.[0];
-                                                    setData('thumbnail_file', f || null);
-                                                    setFileName(f ? f.name : 'Belum ada file dipilih');
-                                                }}
-                                                className="sr-only"
-                                            />
-                                            <span className="min-w-0 truncate text-[12px] text-text-secondary">{fileName}</span>
-                                        </div>
+                                        <span className="min-w-0 truncate text-[12px] text-text-secondary">{fileName}</span>
                                     </div>
                                     <p className="mt-2 text-[11px] text-text-secondary">
-                                        Unggah file atau isi path. File yang diunggah menggantikan path yang diisi.
+                                        Unggah file JPG, PNG, atau WebP (maks. 3 MB) untuk mengganti foto / thumbnail.
+                                    </p>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <label className="block text-[12px] font-bold text-primary-soft mb-2">Foto Pembina</label>
+                                    <div className="w-full h-[46px] px-2 rounded-[24px] bg-background/60 border border-surface-alt flex items-center gap-3">
+                                        <label
+                                            htmlFor="ekskul-advisor-photo-file"
+                                            className="shrink-0 h-8 px-4 rounded-full bg-primary hover:bg-primary-hover transition-colors text-[12px] font-bold text-background flex items-center cursor-pointer"
+                                        >
+                                            Pilih File
+                                        </label>
+                                        <input
+                                            id="ekskul-advisor-photo-file"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                setData('advisor_photo_file', f || null);
+                                                setAdvisorPhotoFileName(f ? f.name : 'Belum ada file dipilih');
+                                            }}
+                                            className="sr-only"
+                                        />
+                                        <span className="min-w-0 truncate text-[12px] text-text-secondary">{advisorPhotoFileName}</span>
+                                    </div>
+                                    <p className="mt-2 text-[11px] text-text-secondary">
+                                        Foto pembina untuk ditampilkan pada halaman selengkapnya. Unggah file JPG, PNG, atau WebP (maks. 3 MB).
+                                    </p>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <label className="block text-[12px] font-bold text-primary-soft mb-2">Tentang Kegiatan</label>
+                                    <textarea
+                                        rows={4}
+                                        maxLength={3000}
+                                        value={data.about_text}
+                                        onChange={(e) => setData('about_text', e.target.value)}
+                                        placeholder="Tuliskan penjelasan singkat tentang kegiatan ini..."
+                                        className="w-full px-4 py-3 rounded-[20px] bg-background/60 border border-surface-alt focus:border-primary text-[13px] text-primary focus:outline-none resize-y"
+                                    />
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <label className="block text-[12px] font-bold text-primary-soft mb-2">Manfaat Bergabung</label>
+                                    <textarea
+                                        rows={5}
+                                        value={benefitsText}
+                                        onChange={(e) => {
+                                            const text = e.target.value;
+                                            setBenefitsText(text);
+                                            setData(
+                                                'benefits',
+                                                text
+                                                    .split('\n')
+                                                    .map((line) => line.trim())
+                                                    .filter(Boolean)
+                                            );
+                                        }}
+                                        placeholder={'Mengembangkan bakat dan minat\nMembangun kerjasama tim\nMenambah pengalaman organisasi'}
+                                        className="w-full px-4 py-3 rounded-[20px] bg-background/60 border border-surface-alt focus:border-primary text-[13px] text-primary focus:outline-none resize-y"
+                                    />
+                                    <p className="mt-2 text-[11px] text-text-secondary">
+                                        Tulis satu manfaat per baris (maksimal 12 poin).
+                                    </p>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <label className="block text-[12px] font-bold text-primary-soft mb-2">Link WhatsApp — Tombol Hubungi Kami</label>
+                                    <input
+                                        type="text"
+                                        maxLength={500}
+                                        value={data.whatsapp_url}
+                                        onChange={(e) => setData('whatsapp_url', e.target.value)}
+                                        placeholder="https://wa.me/6281399689600"
+                                        className="w-full h-[46px] px-4 rounded-[24px] bg-background/60 border border-surface-alt focus:border-primary text-[13px] text-primary focus:outline-none"
+                                    />
+                                    <p className="mt-2 text-[11px] text-text-secondary">
+                                        Isi link WhatsApp (format <span className="font-semibold">https://wa.me/62...</span>) yang akan dibuka saat tombol &ldquo;Hubungi Kami&rdquo; diklik.
                                     </p>
                                 </div>
                             </div>

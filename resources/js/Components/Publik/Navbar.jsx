@@ -8,7 +8,7 @@ export default function Navbar() {
         logo: '/images/logo-mtsru.png',
     };
     const publicNav = props.publicNav || {};
-    const cta = publicNav.cta || { label: 'SATUPEMUDA', url: '/ppdb' };
+    const cta = publicNav.cta || { label: 'DAFTAR', url: '/ppdb' };
     const portalLinks = Array.isArray(publicNav.portalLinks) ? publicNav.portalLinks : [];
     const showPortalDropdown = Boolean(publicNav.showPortalDropdown && portalLinks.length > 0);
     const openNewTab = Boolean(publicNav.openNewTab ?? true);
@@ -333,14 +333,14 @@ export default function Navbar() {
                                 rel={openNewTab ? 'noopener noreferrer' : undefined}
                                 className="hidden sm:inline-flex items-center justify-center h-9 px-5 rounded-xl bg-accent hover:bg-accent-hover text-primary-deep font-extrabold text-xs tracking-wider uppercase transition-colors shadow-sm"
                             >
-                                {cta.label || 'SATUPEMUDA'}
+                                {cta.label || 'DAFTAR'}
                             </a>
                         ) : (
                             <Link
                                 href={cta.url}
                                 className="hidden sm:inline-flex items-center justify-center h-9 px-5 rounded-xl bg-accent hover:bg-accent-hover text-primary-deep font-extrabold text-xs tracking-wider uppercase transition-colors shadow-sm"
                             >
-                                {cta.label || 'SATUPEMUDA'}
+                                {cta.label || 'DAFTAR'}
                             </Link>
                         ))}
 
@@ -414,7 +414,7 @@ export default function Navbar() {
                                 href={cta.url}
                                 className="w-full inline-flex items-center justify-center h-10 px-6 rounded-full bg-accent hover:bg-accent-hover text-primary-deep font-extrabold text-xs tracking-wider uppercase"
                             >
-                                {cta.label || 'SATUPEMUDA'}
+                                {cta.label || 'DAFTAR'}
                             </Link>
                         </div>
                     )}

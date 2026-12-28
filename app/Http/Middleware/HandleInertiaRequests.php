@@ -73,7 +73,7 @@ class HandleInertiaRequests extends Middleware
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->first(['label', 'url'])?->toArray() ?? [
-                        'label' => 'SATUPEMUDA',
+                        'label' => 'DAFTAR',
                         'url' => '/ppdb',
                     ],
                 'portalLinks' => TautanNavigasi::where('placement', 'navbar_portal')

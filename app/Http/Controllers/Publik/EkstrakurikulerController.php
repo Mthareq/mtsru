@@ -45,6 +45,14 @@ class EkstrakurikulerController extends Controller
                         'name' => $item->name,
                         'tagline' => $item->tagline,
                         'advisor_name' => $item->advisor_name,
+                        'advisor_photo_url' => $item->advisor_photo_url
+                            ? (str_starts_with($item->advisor_photo_url, 'http')
+                                ? $item->advisor_photo_url
+                                : asset($item->advisor_photo_url))
+                            : '',
+                        'about_text' => $item->about_text ?? '',
+                        'benefits' => is_array($item->benefits) ? array_values($item->benefits) : [],
+                        'whatsapp_url' => $item->whatsapp_url ?? '',
                         'schedule_time' => $item->schedule_time,
                         'venue' => $item->venue,
                         'member_count' => (int) $item->member_count,

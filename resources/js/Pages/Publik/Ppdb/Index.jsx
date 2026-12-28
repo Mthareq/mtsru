@@ -265,7 +265,7 @@ export default function Index({
                                                 {activeTrack.cards.map((card, idx) => (
                                                     <div
                                                         key={idx}
-                                                        className="rounded-2xl bg-primary-deep p-6 text-white shadow-sm"
+                                                        className="card-sweep rounded-2xl bg-primary-deep p-6 text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-accent/15"
                                                     >
                                                         <p className="text-[11px] font-bold text-accent uppercase tracking-wider">
                                                             {card.label}

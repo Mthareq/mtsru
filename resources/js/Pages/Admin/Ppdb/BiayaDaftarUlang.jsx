@@ -35,6 +35,14 @@ export default function BiayaDaftarUlang({
 
     const querySuffix = selectedTrack?.id ? `?jalur=${selectedTrack.id}` : '';
 
+    const formatWaLink = (number) => {
+        const digits = String(number || '').replace(/\D/g, '');
+        if (!digits) return '';
+        const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+        return `https://wa.me/${normalized}`;
+    };
+    const waLink = formatWaLink(data.wa_number);
+
     const tabs = [
         { label: 'Jadwal & Linimasa', href: `/admin/ppdb/jadwal${querySuffix}`, active: false },
         { label: 'Syarat & Cara Daftar', href: `/admin/ppdb/syarat${querySuffix}`, active: false },
@@ -281,15 +289,32 @@ export default function BiayaDaftarUlang({
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                                 <div>
-                                    <label className="block text-[11px] font-semibold text-text-secondary mb-1">
-                                        Nomor WhatsApp
+                                    <label htmlFor="wa_number" className="block text-[11px] font-semibold text-text-secondary mb-1">
+                                        Nomor WhatsApp Panitia PSB
                                     </label>
                                     <input
+                                        id="wa_number"
                                         type="text"
                                         value={data.wa_number}
                                         onChange={(e) => setData('wa_number', e.target.value)}
+                                        placeholder="Contoh: 0813 9968 9600"
                                         className="w-full rounded-xl border border-primary/15 bg-surface-alt/40 px-3.5 py-2 text-xs font-semibold text-text-main focus:outline-none focus:border-accent"
                                     />
+                                    <p className="mt-1 text-[10px] text-text-secondary leading-relaxed">
+                                        Nomor ini otomatis jadi tautan klik langsung:{' '}
+                                        {waLink ? (
+                                            <a
+                                                href={waLink}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-semibold text-primary underline break-all"
+                                            >
+                                                {waLink}
+                                            </a>
+                                        ) : (
+                                            <span className="italic">isi nomor terlebih dahulu</span>
+                                        )}
+                                    </p>
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-semibold text-text-secondary mb-1">
@@ -415,7 +440,19 @@ export default function BiayaDaftarUlang({
                                     Kontak Panitia PSB
                                 </p>
                                 <p className="text-xs font-bold">
-                                    WhatsApp: {data.wa_number || '-'}
+                                    WhatsApp:{' '}
+                                    {data.wa_direct && waLink ? (
+                                        <a
+                                            href={waLink}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="underline hover:text-accent"
+                                        >
+                                            {data.wa_number}
+                                        </a>
+                                    ) : (
+                                        data.wa_number || '-'
+                                    )}
                                     {data.wa_direct && (
                                         <span className="ml-2 inline-block rounded-full bg-accent/20 text-accent px-2 py-0.5 text-[10px]">
                                             Direct WA
