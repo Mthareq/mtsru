@@ -2,6 +2,23 @@
 
 /*
 |--------------------------------------------------------------------------
+| Muat konfigurasi produksi dari file PHP di luar web root (opsional)
+|--------------------------------------------------------------------------
+| Beberapa shared hosting (mis. InfinityFree) memblokir/menghapus file .env.
+| Jika file ../mtsru-config.php ada, nilainya dimasukkan ke environment
+| sebelum Laravel memuat .env. File ini sengaja tidak masuk ke repo GitHub.
+|
+*/
+
+if (file_exists(__DIR__.'/../mtsru-config.php')) {
+    foreach ((require __DIR__.'/../mtsru-config.php') as $key => $value) {
+        $_ENV[$key] = $_SERVER[$key] = $value;
+        putenv($key.'='.$value);
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
 | Create The Application
 |--------------------------------------------------------------------------
 |

@@ -42,6 +42,36 @@ jobs:
             ./ deploy/
           cp -a public/. deploy/htdocs/
 
+      # Konfigurasi produksi dibuat ulang setiap deploy dari GitHub Secrets,
+      # sehingga tidak bergantung pada file .env / upload manual yang bisa hilang.
+      - name: Buat mtsru-config.php dari Secrets
+        run: |
+          cat > deploy/mtsru-config.php <<PHP
+          <?php
+          return [
+              'APP_NAME' => 'MTS Riyadlul Ulum',
+              'APP_ENV' => 'production',
+              'APP_KEY' => '${{ secrets.APP_KEY }}',
+              'APP_DEBUG' => false,
+              'APP_URL' => 'https://mtsru.page.gd',
+              'LOG_CHANNEL' => 'stack',
+              'LOG_DEPRECATIONS_CHANNEL' => null,
+              'LOG_LEVEL' => 'debug',
+              'DB_CONNECTION' => 'mysql',
+              'DB_HOST' => '${{ secrets.DB_HOST }}',
+              'DB_PORT' => '3306',
+              'DB_DATABASE' => '${{ secrets.DB_DATABASE }}',
+              'DB_USERNAME' => '${{ secrets.DB_USERNAME }}',
+              'DB_PASSWORD' => '${{ secrets.DB_PASSWORD }}',
+              'BROADCAST_DRIVER' => 'log',
+              'CACHE_DRIVER' => 'file',
+              'FILESYSTEM_DISK' => 'local',
+              'QUEUE_CONNECTION' => 'sync',
+              'SESSION_DRIVER' => 'file',
+              'SESSION_LIFETIME' => 120,
+          ];
+          PHP
+
       # Hanya file yang berubah yang di-upload (state file disimpan di root akun,
       # bukan di htdocs agar tidak bisa diakses publik)
       - name: Sync inkremental ke FTP InfinityFree
