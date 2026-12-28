@@ -32,6 +32,12 @@ $app = new Illuminate\Foundation\Application(
     $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
 );
 
+// Pada shared hosting dengan open_basedir, seluruh aplikasi berada di dalam htdocs/
+// (tidak ada folder public/ terpisah), jadi arahkan public_path ke htdocs/.
+if (! is_dir(__DIR__.'/../public')) {
+    $app->usePublicPath(dirname(__DIR__));
+}
+
 /*
 |--------------------------------------------------------------------------
 | Bind Important Interfaces
