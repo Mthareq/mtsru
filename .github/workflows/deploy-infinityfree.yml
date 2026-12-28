@@ -1,0 +1,69 @@
+name: Deploy ke InfinityFree
+
+# Jalan otomatis setiap push ke main/master, atau bisa dijalankan manual lewat tab Actions
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode terbaru
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP + Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependency PHP (production saja)
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
+
+      - name: Build aset Vite
+        run: npm ci && npm run build
+
+      # InfinityFree: file aplikasi di ROOT AKUN, isi public/ di dalam htdocs/
+      - name: Susun struktur folder untuk InfinityFree
+        run: |
+          mkdir -p deploy/htdocs
+          rsync -a \
+            --exclude='deploy' \
+            --exclude='public' \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            ./ deploy/
+          cp -a public/. deploy/htdocs/
+
+      # Hanya file yang berubah yang di-upload (state file disimpan di root akun,
+      # bukan di htdocs agar tidak bisa diakses publik)
+      - name: Sync inkremental ke FTP InfinityFree
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ./deploy/
+          server-dir: ./
+          state-name: .ftp-state.json
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
