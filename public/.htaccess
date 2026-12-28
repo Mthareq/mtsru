@@ -19,3 +19,15 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Blokir akses langsung ke file & folder aplikasi saat seluruh Laravel
+# berada di dalam htdocs/ (shared hosting dengan open_basedir).
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(\.env|mtsru-config\.php|composer\.json|composer\.lock|artisan|diag\.php)$">
+        Require all denied
+    </FilesMatch>
+    <Files ".htaccess">
+        Require all denied
+    </Files>
+    RedirectMatch 404 ^/(app|bootstrap|config|database|resources|routes|storage|vendor)(/|$)
+</IfModule>

@@ -23,9 +23,9 @@ jobs:
       - name: Build aset Vite
         run: npm ci && npm run build
 
-      # InfinityFree: file aplikasi di ROOT AKUN, isi public/ di dalam htdocs/
-      # vendor/ sengaja tidak disync: ~5800 file kecil membuat FTP sangat lambat.
-      # Upload vendor/ SATU KALI saja via FileZilla ke root akun (lihat PANDUAN.txt).
+      # InfinityFree membatasi PHP dengan open_basedir hanya ke folder htdocs/,
+      # jadi SELURUH aplikasi Laravel (kecuali vendor/) harus berada di deploy/htdocs/.
+      # vendor/ di-upload SATU KALI via "Upload & Unzip" mtsru-root.zip ke htdocs.
       - name: Susun struktur folder untuk InfinityFree
         run: |
           mkdir -p deploy/htdocs
@@ -39,14 +39,14 @@ jobs:
             --exclude='tests' \
             --exclude='.env' \
             --exclude='.env.*' \
-            ./ deploy/
+            ./ deploy/htdocs/
           cp -a public/. deploy/htdocs/
 
       # Konfigurasi produksi dibuat ulang setiap deploy dari GitHub Secrets,
       # sehingga tidak bergantung pada file .env / upload manual yang bisa hilang.
       - name: Buat mtsru-config.php dari Secrets
         run: |
-          cat > deploy/mtsru-config.php <<PHP
+          cat > deploy/htdocs/mtsru-config.php <<PHP
           <?php
           return [
               'APP_NAME' => 'MTS Riyadlul Ulum',
